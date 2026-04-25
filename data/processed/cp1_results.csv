@@ -1,0 +1,7 @@
+Model,RMSE,MAE,R2
+RandomForest (200 trees),0.4256,0.304,0.1402
+KNN (k=15),0.4295,0.3064,0.1246
+LinearRegression (baseline),0.4391,0.3128,0.0849
+Naive (train mean),0.4593,0.3382,-0.0013
+Lasso (alpha=0.001),0.5707,0.3128,-0.5459
+"Ridge (alpha=1.0, all features)",0.5918,0.314,-0.662
