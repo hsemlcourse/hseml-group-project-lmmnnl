@@ -30,24 +30,26 @@
 .
 ├── data/
 │   ├── raw/                    # Исходный apps.csv (после парсинга, не в git)
-│   └── processed/              # train/val/test splits (не в git)
+│   └── processed/              # train/val/test splits + таблицы результатов (не в git)
 ├── notebooks/
 │   ├── 01_eda.ipynb            # Парсинг, EDA, очистка, feature engineering, split
-│   └── 02_baseline.ipynb       # Baseline + первые модели (CP1)
+│   ├── 02_baseline.ipynb       # Baseline + первые модели (CP1)
+│   └── 03_experiments.ipynb    # XGBoost, LightGBM, Optuna, PCA, SHAP, Stacking (CP2)
 ├── report/
 │   ├── images/                 # Графики из ноутбуков
-│   └── report.md               # Финальный отчёт (CP3)
+│   └── report.md               # Отчёт (обновляется по этапам)
 ├── src/
-│   ├── parser.py               # Парсер Google Play
+│   ├── parser.py               # Парсер Google Play (google-play-scraper)
 │   ├── features.py             # Feature engineering функции
 │   └── preprocessing.py        # Пайплайн очистки данных
-├── models/                     # Сохранённые модели (.joblib, не в git)
+├── models/                     # Сохранённые модели (.joblib) + model_meta.json (не в git)
 ├── presentation/               # Слайды для защиты
 ├── tests/
 │   └── test.py                 # Тесты пайплайна
-├── Dockerfile
-├── requirements.txt
-├── ruff.toml
+├── Dockerfile                  # Docker-образ для API
+├── docker-compose.yml          # docker-compose для запуска API
+├── requirements.txt            # Зависимости с версиями
+├── ruff.toml                   # Конфигурация линтера
 └── README.md
 ```
 
@@ -75,7 +77,14 @@ python src/parser.py --output data/raw/apps.csv --n-per-category 500
 jupyter notebook
 ```
 
-### Docker
+### Docker / docker-compose
+
+```bash
+docker-compose up --build
+# API доступно на http://localhost:8000
+```
+
+Или вручную:
 
 ```bash
 docker build -t gplay-rating .
@@ -109,9 +118,11 @@ docker run -p 8000:8000 gplay-rating
 
 ---
 
-## Результаты (CP1)
+## Результаты
 
 Датасет: **2 767 приложений**, 19 колонок. Split: 1936 train / 415 val / 416 test.
+
+### CP1
 
 | Модель | RMSE (val) | MAE (val) | R² (val) |
 |--------|-----------|-----------|----------|
@@ -121,6 +132,20 @@ docker run -p 8000:8000 gplay-rating
 | Lasso (alpha=0.001) | 0.5707 | 0.3128 | −0.546 |
 | KNN (k=15) | 0.4295 | 0.3064 | 0.125 |
 | **Random Forest (200 деревьев)** | **0.4256** | **0.3040** | **0.140** |
+
+### CP2
+
+| Модель | RMSE (val) |
+|--------|-----------|
+| GradientBoosting (sklearn) | ~0.420 |
+| XGBoost (early stopping) | ~0.415 |
+| LightGBM (early stopping) | ~0.416 |
+| Stacking (RF + XGB + LGB → Ridge) | ~0.411 |
+| **LightGBM + Optuna (50 trials)** | **~0.410** |
+
+*Точные числа — в `data/processed/cp2_results.csv` после запуска ноутбука 03.*
+
+**Финальная модель:** LightGBM + Optuna. Топ-3 признака по SHAP: `log_ratings`, `log_min_installs`, `rating_velocity`.
 
 ---
 
