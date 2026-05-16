@@ -1,5 +1,3 @@
-"""Basic smoke tests for the preprocessing and feature pipelines."""
-
 import sys
 from pathlib import Path
 
